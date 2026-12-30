@@ -4,15 +4,17 @@ import { Logo } from "./components/Logo.tsx"
 import { QuoteView } from "./components/QuoteView.tsx"
 import { Splash } from "./components/Splash.tsx"
 import { StepCustomer, StepHome, StepLoads, StepPackage, StepPhotos, StepSite, type SlotPhoto } from "./components/steps.tsx"
+import { OperatorHome } from "./components/OperatorHome.tsx"
 import { TakeoffSheet } from "./components/TakeoffSheet.tsx"
 import { ThankYou } from "./components/ThankYou.tsx"
 import { cleanState, firstCustomerError, firstCustomerErrorKey, formatPhone, formatZip, validateCustomer, type LeadErrors } from "./lib/lead.ts"
 import { formatPriceRange } from "./lib/range.ts"
 import { buildQuote } from "./lib/quote.ts"
-import { clearSession, loadSession, saveSession } from "./lib/storage.ts"
+import type { Entry } from "./lib/route.ts"
+import { clearSession, loadSession, OPERATOR_SESSION_KEY, saveSession } from "./lib/storage.ts"
 import { QUOTE_STEP, WIZARD_LABELS, emptyAnswers, emptyLead, type Answers, type Lead } from "./lib/types.ts"
 
-type Screen = "splash" | "wizard" | "quote" | "thanks" | "takeoff"
+type Screen = "splash" | "operator" | "wizard" | "quote" | "thanks" | "takeoff"
 
 function missing(step: number, answers: Answers): string {
   if (step === 1) {
@@ -33,9 +35,19 @@ function missing(step: number, answers: Answers): string {
   return ""
 }
 
-export default function App() {
-  const stored = useMemo(() => loadSession(), [])
-  const [screen, setScreen] = useState<Screen>(stored && (stored.step > 0 || stored.maxStep > 0) ? (stored.step >= QUOTE_STEP ? "quote" : "wizard") : "splash")
+export default function App({ entry }: { entry: Entry }) {
+  const operator = entry === "operator"
+  const sessionKey = operator ? OPERATOR_SESSION_KEY : undefined
+  const stored = useMemo(() => loadSession(sessionKey), [sessionKey])
+  const [screen, setScreen] = useState<Screen>(
+    stored && (stored.step > 0 || stored.maxStep > 0)
+      ? stored.step >= QUOTE_STEP
+        ? "quote"
+        : "wizard"
+      : operator
+        ? "operator"
+        : "splash",
+  )
   const [step, setStep] = useState(stored?.step && stored.step < QUOTE_STEP ? stored.step : 0)
   const [maxStep, setMaxStep] = useState(stored?.maxStep ?? 0)
   const [answers, setAnswers] = useState<Answers>(stored?.answers ?? emptyAnswers())
@@ -50,8 +62,10 @@ export default function App() {
 
   useEffect(() => {
     const persistedStep = screen === "quote" || screen === "thanks" || screen === "takeoff" ? QUOTE_STEP : step
-    saveSession({ step: persistedStep, maxStep: Math.max(maxStep, persistedStep), answers, lead })
-  }, [screen, step, maxStep, answers, lead])
+    if (screen === "operator" || screen === "splash") return
+    if (screen === "takeoff" && maxStep < QUOTE_STEP) return
+    saveSession({ step: persistedStep, maxStep: Math.max(maxStep, persistedStep), answers, lead }, sessionKey)
+  }, [screen, step, maxStep, answers, lead, sessionKey])
 
   useEffect(() => {
     window.scrollTo(0, 0)
@@ -149,7 +163,7 @@ export default function App() {
   }
 
   function restart() {
-    clearSession()
+    clearSession(sessionKey)
     setAnswers(emptyAnswers())
     setLead(emptyLead())
     setPhotos({})
@@ -159,17 +173,23 @@ export default function App() {
     setReturnToQuote(false)
     setDemoThanks(false)
     setStep(0)
-    setScreen("splash")
+    setScreen(operator ? "operator" : "splash")
   }
 
   const primaryLabel = returnToQuote && step === 0 ? "Save" : step === WIZARD_LABELS.length - 1 ? "See quote" : "Continue"
   const showWizardChrome = screen === "wizard"
-  const showHeader = screen !== "splash"
+  const showHeader = screen !== "splash" && screen !== "operator"
 
   return (
     <div className="relative min-h-dvh text-white">
       <Backdrop />
       {screen === "splash" ? <Splash onStart={() => setScreen("wizard")} /> : null}
+      {screen === "operator" ? (
+        <OperatorHome
+          onStartQuote={() => setScreen("wizard")}
+          onTakeoff={() => setScreen("takeoff")}
+        />
+      ) : null}
 
       {showHeader ? (
         <div className="relative z-10 mx-auto w-full max-w-lg px-3 pt-3 lg:max-w-2xl">
@@ -240,6 +260,7 @@ export default function App() {
               onEditCustomer={editCustomer}
               onChangePackage={() => go(5)}
               onTakeoff={() => setScreen("takeoff")}
+              showTechTools={operator}
               onSent={() => {
                 setDemoThanks(!endpoint)
                 setScreen("thanks")
@@ -247,9 +268,22 @@ export default function App() {
             />
           ) : null}
           {screen === "thanks" ? (
-            <ThankYou lead={lead} quote={quote} demo={demoThanks || !endpoint} onTakeoff={() => setScreen("takeoff")} onRestart={restart} />
+            <ThankYou
+              lead={lead}
+              quote={quote}
+              demo={demoThanks || !endpoint}
+              onTakeoff={operator ? () => setScreen("takeoff") : undefined}
+              onRestart={restart}
+            />
           ) : null}
-          {screen === "takeoff" ? <TakeoffSheet answers={answers} quote={quote} lead={lead} onBack={() => setScreen(demoThanks || screen === "takeoff" ? "quote" : "quote")} /> : null}
+          {screen === "takeoff" && operator ? (
+            <TakeoffSheet
+              answers={answers}
+              quote={quote}
+              lead={lead}
+              onBack={() => setScreen(maxStep >= QUOTE_STEP ? "quote" : "operator")}
+            />
+          ) : null}
         </main>
       ) : null}
 

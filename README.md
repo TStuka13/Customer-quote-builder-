@@ -12,7 +12,9 @@ npm test
 npm run dev
 ```
 
-Leave `VITE_QUOTE_API_URL` empty. The quote screen runs in **Preview / Demo Mode**. The homeowner sees a price range, can text or email the quote, and can open the tech takeoff sheet. The Service Fusion payload preview is still on that screen.
+Leave `VITE_QUOTE_API_URL` empty. The quote screen runs in **Preview / Demo Mode**.
+
+Homeowners use the client link at `/`. That page has no install prompt and no takeoff sheet. The owner and techs use `/pro`. That operator page can be installed, shares the client link from the current site origin, and opens the takeoff sheet. On GitHub Pages the same paths sit under `/Customer-quote-builder-/`. If a host cannot serve `/pro`, `?view=pro` or `#/pro` opens the operator view.
 
 ## Phase 1 display rules
 

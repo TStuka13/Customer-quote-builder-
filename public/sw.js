@@ -1,8 +1,8 @@
-const CACHE = "turn2-quote-v5"
+const CACHE = "turn2-quote-v6"
 const PRECACHE = [
   "./",
   "./index.html",
-  "./manifest.webmanifest",
+  "./manifest-pro.webmanifest",
   "./favicon-32.png",
   "./apple-touch-icon.png",
   "./icon-192.png",
@@ -32,6 +32,7 @@ async function precacheShell() {
   await cache.addAll(PRECACHE)
   const index = await fetch("./index.html", { cache: "reload" })
   await cacheHtml(index)
+  await Promise.all(["./pro", "./pro/"].map((url) => cache.add(url).catch(() => undefined)))
 }
 
 self.addEventListener("install", (event) => {
