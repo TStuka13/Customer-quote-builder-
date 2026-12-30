@@ -13,7 +13,7 @@ export function ThankYou({
   lead: Lead
   quote: Quote
   demo: boolean
-  onTakeoff: () => void
+  onTakeoff?: () => void
   onRestart: () => void
 }) {
   return (
@@ -45,9 +45,11 @@ export function ThankYou({
       >
         Call 919-443-9094
       </a>
-      <button type="button" className="mt-3 min-h-12 text-sm font-semibold underline underline-offset-4" onClick={onTakeoff}>
-        Open tech takeoff
-      </button>
+      {onTakeoff ? (
+        <button type="button" className="mt-3 min-h-12 text-sm font-semibold underline underline-offset-4" onClick={onTakeoff}>
+          Open tech takeoff
+        </button>
+      ) : null}
       <button type="button" className="mt-1 min-h-11 text-sm text-[#ddd]" onClick={onRestart}>
         Start over
       </button>

@@ -35,6 +35,7 @@ export function QuoteView({
   onSent,
   onTakeoff,
   onChangePackage,
+  showTechTools = false,
 }: {
   quote: Quote
   answers: Answers
@@ -47,6 +48,7 @@ export function QuoteView({
   onSent: (result: SendResult | null) => void
   onTakeoff: () => void
   onChangePackage: () => void
+  showTechTools?: boolean
 }) {
   const [honeypot, setHoneypot] = useState("")
   const [sending, setSending] = useState(false)
@@ -256,10 +258,12 @@ export function QuoteView({
           <button type="button" className="glass min-h-11 rounded-full px-4 text-sm font-semibold" onClick={() => window.print()}>
             Print / Save quote
           </button>
-          <button type="button" className="glass min-h-11 rounded-full px-4 text-sm font-semibold" onClick={onTakeoff}>
-            Tech takeoff
-          </button>
-          {demo ? (
+          {showTechTools ? (
+            <button type="button" className="glass min-h-11 rounded-full px-4 text-sm font-semibold" onClick={onTakeoff}>
+              Tech takeoff
+            </button>
+          ) : null}
+          {demo && showTechTools ? (
             <button type="button" className="glass min-h-11 rounded-full px-4 text-sm font-semibold" onClick={() => setShowPayload((value) => !value)}>
               {showPayload ? "Hide payload" : "Preview payload"}
             </button>
@@ -271,7 +275,7 @@ export function QuoteView({
         </div>
       </form>
 
-      {demo && showPayload ? (
+      {demo && showTechTools && showPayload ? (
         <section id="sf-payload" className="no-print glass mt-6 rounded-[26px] p-4">
           <div className="flex items-start justify-between gap-3">
             <div>
